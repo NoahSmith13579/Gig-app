@@ -1,41 +1,47 @@
+/**
+ * Every query is scoped to the owner, so a project can't be read or changed
+ * by anyone else even if a route forgets to check.
+ */
 module.exports = (db) => {
     const projectsCol = db.collection("projects");
+    const projection = { _id: 0 };
 
     /**
-     * Get all projects from the database.
+     * Get all projects belonging to a user.
      */
-    const getProjects = async () => projectsCol.find({}).toArray();
+    const getProjects = async (ownerid) =>
+        projectsCol.find({ ownerid }, { projection }).toArray();
 
     /**
-     * Get a project by id from the database.
+     * Get one of a user's projects by id.
      */
-    const getProject = async (id) => projectsCol.findOne({ id });
+    const getProject = async (id, ownerid) =>
+        projectsCol.findOne({ id, ownerid }, { projection });
 
     /**
-     * Create a new project.
+     * Create a new project. Copied because the driver adds _id to its input.
      */
-    const createProject = async (project) => projectsCol.insert(project);
+    const createProject = async (project) =>
+        projectsCol.insertOne({ ...project });
 
     /**
-     * Update a single project.
+     * Update one of a user's projects. Returns false if there is no match.
      */
-    const updateProject = async (project) =>
-        projectsCol.updateOne(
-            { id: project.id },
-            {
-                $set: {
-                    id: project.id,
-                    profit: project.profit,
-                    daysWorked: project.daysWorked,
-                },
-            }
+    const updateProject = async (id, ownerid, { profit, daysWorked }) => {
+        const result = await projectsCol.updateOne(
+            { id, ownerid },
+            { $set: { profit, daysWorked } }
         );
+        return result.matchedCount > 0;
+    };
 
     /**
-     * Delete a project.
+     * Delete one of a user's projects. Returns false if there is no match.
      */
-    const deleteProject = async (projectId) =>
-        projectsCol.deleteOne({ id: projectId });
+    const deleteProject = async (id, ownerid) => {
+        const result = await projectsCol.deleteOne({ id, ownerid });
+        return result.deletedCount > 0;
+    };
 
     return {
         getProjects,

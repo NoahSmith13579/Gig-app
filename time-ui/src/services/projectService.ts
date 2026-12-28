@@ -37,7 +37,7 @@ const formatProjectDates = (project: Project): Project => {
 const createProject = async (
   payload: Project
 ): Promise<ApiResponse<Project>> => {
-  debug('createProject() ' + JSON.stringify(payload));
+  debug('createProject()');
 
   return await doRequest('/api/projects', {
     body: payload,

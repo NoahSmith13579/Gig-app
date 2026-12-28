@@ -4,26 +4,27 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "npx nodemon ./src/index.js",
-    "test": "node --test"
+    "start": "node ./src/index.js",
+    "test": "node --test",
+    "dev": "node --watch ./src/index.js"
   },
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@react-oauth/google": "^0.2.6",
-    "cors": "^2.8.5",
-    "dotenv": "^16.0.0",
-    "express": "^4.17.3",
+    "cors": "^2.8.6",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
     "express-async-handler": "^1.2.0",
-    "google-auth-library": "^8.1.0",
-    "jsonwebtoken": "^8.5.1",
-    "mongodb": "^4.7.0",
-    "morgan": "^1.10.0",
-    "node-fetch": "^3.2.3",
-    "nodemon": "^2.0.15",
-    "uuid": "^8.3.2"
+    "express-rate-limit": "^8.7.6",
+    "google-auth-library": "^10.9.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongodb": "^7.10.1",
+    "morgan": "^1.12.1"
   },
   "devDependencies": {
     "supertest": "^7.3.0"
+  },
+  "engines": {
+    "node": ">=20.19.0"
   }
 }

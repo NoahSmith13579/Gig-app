@@ -69,6 +69,21 @@ The data presented include:
 
 ## Back-end
 
+Projects are private: every project request needs a login token, and users can
+only read or change their own projects.
+
+Run it from `time-api` with `npm start`, or `npm run dev` to restart on changes.
+It needs Node 20.19 or newer and these environment variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `MONGO_ATLAS_CONNECTION_STRING` | Database connection |
+| `SECRET_KEY` | Signs login tokens. Use a long random value |
+| `GOOGLE_OAUTH_CLIENT_ID` | Must match the client ID used by the UI |
+| `ALLOWED_ORIGINS` | Optional. Comma separated sites that may call the API. Defaults to the GitHub Pages site and `http://localhost:3000` |
+| `TRUST_PROXY_HOPS` | Optional. Number of proxies in front of the API, so login rate limits apply per visitor. Defaults to 0 |
+| `PORT` | Optional. Defaults to 4001 |
+
 This app makes use of cors, jsonwebtoken, and express.  
 It makes use of a basic REST API to handle requests from the front-end. There is also an error handler middleware.
 

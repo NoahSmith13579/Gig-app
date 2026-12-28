@@ -66,6 +66,13 @@ const CreateProject: React.FC = () => {
       toast.success('Successfully created project!', {
         toastId: 'createProjectSuccess',
       });
+    }).catch((err) => {
+      setLoading(false);
+      toast.error(
+        'Cannot create project - ' +
+          (err instanceof Error ? err.message : String(err)),
+        { toastId: 'createProjectError' }
+      );
     });
   };
 

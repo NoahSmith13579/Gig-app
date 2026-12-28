@@ -106,6 +106,7 @@ const ViewProject: React.FC = () => {
   const hasData =
     !loading &&
     !requestStatus.loading &&
+    !requestStatus.error &&
     state.projectId === projectId &&
     !!project;
   const isProjectLoading =
@@ -182,12 +183,6 @@ const ViewProject: React.FC = () => {
       )}
       {canViewProject ? (
         <>
-          {!isSameUser && hasData && (
-            <div className='notice'>
-              You are viewing a project that you do not own. Only its creator
-              can make changes.
-            </div>
-          )}
           {hasData && (
             <div className='project-layout' id='project-article'>
               <section className='project-ledger'>

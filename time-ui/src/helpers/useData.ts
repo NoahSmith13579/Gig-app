@@ -42,7 +42,7 @@ const useService = <T>(
       })
       .catch((err) => {
         setErr(err);
-        toast.error(err, { toastId: 'useService' });
+        toast.error(err instanceof Error ? err.message : String(err), { toastId: 'useService' });
       })
       .finally(() => setLoading(false));
   }, []);

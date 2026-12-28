@@ -5,7 +5,7 @@ const storageKey = 'anonymous_projects';
 describe('anonymous project requests', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('authState', JSON.stringify({ isAnonymous: true }));
+    sessionStorage.clear();
   });
 
   it('creates, reads, updates, and deletes projects in local storage', async () => {

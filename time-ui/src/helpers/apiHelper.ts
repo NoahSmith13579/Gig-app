@@ -1,3 +1,5 @@
+import { readAuthState } from './authStorage';
+
 const API_URL = process.env.REACT_APP_API_URL_PROD;
 
 interface ApiResponse<T> {
@@ -140,18 +142,7 @@ const doRequest = async <T>(
   url: string,
   params: RequestParams
 ): Promise<ApiResponse<T>> => {
-  // Check if user is anonymous by looking at localStorage auth state
-  let isAnonymous = false;
-  try {
-    const authStateStr = localStorage.getItem('authState');
-    if (authStateStr) {
-      const authState = JSON.parse(authStateStr);
-      isAnonymous = authState.isAnonymous === true;
-    }
-  } catch (e) {
-    // If there's any error parsing authState, assume not anonymous
-    isAnonymous = false;
-  }
+  const { isAnonymous, token } = readAuthState();
 
   // Use local storage for anonymous users on project endpoints
   if (isAnonymous && url.startsWith('/api/projects')) {
@@ -163,7 +154,12 @@ const doRequest = async <T>(
     params.body = JSON.stringify(params.body);
   }
 
-  const response = await fetch(API_URL + url, params);
+  const headers = new Headers(params.headers);
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch(API_URL + url, { ...params, headers });
 
   if (response.status !== 200) {
     throw new Error(

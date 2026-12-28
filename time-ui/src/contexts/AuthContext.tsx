@@ -2,28 +2,18 @@
 import React from 'react';
 import { doRequest } from '../helpers/apiHelper';
 import makeLog from '../helpers/makeLog';
-import useLocalStorage from '../helpers/useLocalStorage';
+import {
+  getInitialAnonymousState,
+  loadAuthState,
+  removeLegacyAuthState,
+  saveAuthState,
+} from '../helpers/authStorage';
+import type { AuthState } from '../helpers/authStorage';
 import { decodeJwt } from '../helpers/tokenHelper';
 import useGoogleClient from '../helpers/useGoogleClient';
 import { toast } from 'react-toastify';
 
 var GOOGLE_CLIENT_ID = process.env.REACT_APP_GOOGLE_OAUTH_CLIENT_ID as string;
-
-interface AuthState {
-  userid: string | null;
-  email: string | null;
-  name: string | null;
-  loggedIn: boolean;
-  token: string | null;
-  isAnonymous: boolean;
-}
-interface Token {
-  email: string;
-  exp: number;
-  iat: number;
-  name: string;
-  sub: string;
-}
 
 interface AuthContextContainer {
   authState: AuthState;
@@ -45,15 +35,6 @@ const getUnauthstate = (): AuthState => ({
   isAnonymous: false,
 });
 
-const getInitialAnonymousState = (): AuthState => ({
-  userid: 'anonymous',
-  loggedIn: false,
-  email: null,
-  name: 'Anonymous User',
-  token: null,
-  isAnonymous: true,
-});
-
 const AuthContext = React.createContext<AuthContextContainer>({
   authState: getUnauthstate(),
   login: async () => 'default',
@@ -67,96 +48,51 @@ const REFRESH_TIMEOUT = 2 * 60 * 1000;
 
 const useAuth = (): AuthContextContainer => React.useContext(AuthContext);
 
-const parseJwt = (token: string): Token => {
-  var base64Url = token.split('.')[1];
-  var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-  var jsonPayload = decodeURIComponent(
-    window
-      .atob(base64)
-      .split('')
-      .map(function (c) {
-        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-      })
-      .join('')
-  );
-
-  return JSON.parse(jsonPayload);
-};
-
-const getAuthHeaders = (
-  token: string,
-  old: Headers | undefined = undefined
-) => {
-  const heads = old ?? new Headers();
-  debug(`getAuthHeaders ${token}`);
-  heads.set('Authorization', `Bearer ${token}`);
-
-  return heads;
-};
-
 const { log, debug, error } = makeLog('auth');
 
 const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [authState, setAuthState] = useLocalStorage<AuthState>(
-    'authState',
-    getInitialAnonymousState()
-  );
+  const [authState, setState] = React.useState<AuthState>(loadAuthState);
+  // Always holds the latest state, for callbacks that outlive a render
+  const latestAuthState = React.useRef(authState);
+
+  const setAuthState = (newState: AuthState) => {
+    latestAuthState.current = newState;
+    saveAuthState(newState);
+    setState(newState);
+  };
 
   React.useEffect(() => {
-    debug(`${JSON.stringify(authState)}`);
-  }, [authState]);
-
-  React.useEffect(() => {
-    log(`Queued refresh for ${REFRESH_TIMEOUT}ms`);
-    if (authState.token) {
-      const { exp } = parseJwt(authState.token);
-      if (Date.now() / 1000 > exp) {
-        setAuthState(getUnauthstate());
-      }
-    }
-    let handle = setInterval(() => {
-      if (handle === -1) return; // prevent noop. Cheap unsubscribe cop-out
-      handleRefresh();
-    }, REFRESH_TIMEOUT) as unknown as number;
-    return () => {
-      clearTimeout(handle);
-      handle = -1;
-    };
+    removeLegacyAuthState();
+    const handle = setInterval(() => handleRefresh(), REFRESH_TIMEOUT);
+    return () => clearInterval(handle);
   }, []);
 
   const handleRefresh = async () => {
-    if (!authState.loggedIn || !authState.token) {
+    const { loggedIn, token } = latestAuthState.current;
+    if (!loggedIn || !token) {
       return;
     }
 
     debug('Refreshing token');
-    debug(JSON.stringify(authState));
 
-    const headers = getAuthHeaders(authState.token);
-    let resp;
+    // The user may log out, or in as someone else, while this is in progress
+    const isStale = () => latestAuthState.current.token !== token;
 
     try {
-      resp = await doRequest<string>('/api/auth/renew', {
-        headers,
+      const resp = await doRequest<string>('/api/auth/renew', {
         method: 'POST',
       });
+      if (isStale()) return;
+      setAuthState({ ...latestAuthState.current, token: resp.content });
     } catch (err) {
-      error(err as string);
+      if (isStale()) return;
+      error(String(err));
       toast.error(
         'Unable to stay logged in. Please re-enter your credentials.',
         { toastId: 'doRequestError' }
       );
       logout();
-      return;
     }
-
-    const newToken = resp.content;
-    setAuthState({
-      ...authState,
-      token: newToken,
-      loggedIn: true,
-    });
-    debug('Refreshed token, ' + newToken);
   };
 
   const handleLogin = async (creds: any) => {
@@ -174,16 +110,11 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
 
     const content = response.content;
-    log('Server said: ' + content);
-
     const payload = decodeJwt(content as string);
-    log('payload is: ' + JSON.stringify(payload));
 
     const { sub: userid, name, email } = payload;
 
-    log('Logged in as ' + name);
     const newState: AuthState = {
-      ...authState,
       userid,
       name,
       email,
@@ -197,7 +128,12 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const doGoogleLogin = (input: any) => {
     log('logging in');
-    handleLogin(input.access_token);
+    handleLogin(input.access_token).catch((err) => {
+      error(String(err));
+      toast.error('Unable to log in. Please try again.', {
+        toastId: 'loginError',
+      });
+    });
   };
 
   useGoogleClient(GOOGLE_CLIENT_ID, doGoogleLogin);
@@ -218,14 +154,7 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const useAnonymous = () => {
     log('Using app in anonymous mode with local storage');
-    setAuthState({
-      userid: 'anonymous',
-      loggedIn: false,
-      email: null,
-      name: 'Anonymous User',
-      token: null,
-      isAnonymous: true,
-    });
+    setAuthState(getInitialAnonymousState());
   };
 
   return (
@@ -235,5 +164,5 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   );
 };
 
-export { useAuth, getUnauthstate, AuthContext, AuthProvider, getAuthHeaders };
+export { useAuth, getUnauthstate, AuthContext, AuthProvider };
 export type { AuthState, AuthContextContainer };

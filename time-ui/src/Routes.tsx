@@ -13,7 +13,8 @@ const AppRoutes: React.FC = () => {
   return (
     <BrowserRouter basename={process.env.PUBLIC_URL}>
       <Routes>
-        <Route element={<ProtectedRoute user={user} />}>
+        {/* Keyed by user so no data is carried over when the login changes */}
+        <Route element={<ProtectedRoute key={user} user={user} />}>
           <Route path='projects/*' element={<ProjectRoutes />} />
           <Route path='dash' element={<Layout child={<Dashboard />} />} />
         </Route>
