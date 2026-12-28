@@ -4,6 +4,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { StateProvider } from './contexts/StateContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 
+import LoginStatus from './components/LoginStatus';
 import Spinner from './components/Spinner';
 
 const App: React.FC = () => {
@@ -32,6 +33,7 @@ const App: React.FC = () => {
         <StateProvider>
           <Routes />
         </StateProvider>
+        <LoginStatus />
       </AuthProvider>
     </ThemeProvider>
   );

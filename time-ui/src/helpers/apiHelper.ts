@@ -12,7 +12,11 @@ interface RequestParams {
   method?: string;
   body?: string | any;
   headers?: Headers;
+  /** Give up with a RequestTimeoutError after this long. Default: no limit. */
+  timeoutMs?: number;
 }
+
+class RequestTimeoutError extends Error {}
 
 // Local storage utilities for anonymous mode
 const PROJECTS_STORAGE_KEY = 'anonymous_projects';
@@ -159,16 +163,37 @@ const doRequest = async <T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(API_URL + url, { ...params, headers });
+  const { timeoutMs, ...fetchParams } = params;
+  const controller = new AbortController();
+  const timer =
+    timeoutMs === undefined
+      ? undefined
+      : setTimeout(() => controller.abort(), timeoutMs);
 
-  if (response.status !== 200) {
-    throw new Error(
-      `Request failed with status ${response.status}: ${response.statusText}`
-    );
+  try {
+    const response = await fetch(API_URL + url, {
+      ...fetchParams,
+      headers,
+      signal: controller.signal,
+    });
+
+    if (response.status !== 200) {
+      throw new Error(
+        `Request failed with status ${response.status}: ${response.statusText}`
+      );
+    }
+
+    return (await response.json()) as ApiResponse<T>;
+  } catch (err) {
+    // Only the timer aborts the request
+    if (controller.signal.aborted) {
+      throw new RequestTimeoutError(`Request timed out after ${timeoutMs}ms`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-
-  return (await response.json()) as ApiResponse<T>;
 };
 
-export { doRequest };
+export { doRequest, RequestTimeoutError };
 export type { ApiResponse, RequestParams };

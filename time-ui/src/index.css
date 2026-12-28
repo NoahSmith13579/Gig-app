@@ -803,6 +803,33 @@ svg.button-danger:hover {
   justify-content: center;
 }
 
+.inline-spinner {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 800ms infinite linear;
+}
+
+.login-status {
+  position: fixed;
+  z-index: 15;
+  bottom: 24px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  transform: translateX(-50%);
+}
+
+.login-status .notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow-card);
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -1035,5 +1062,9 @@ svg.button-danger:hover {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .inline-spinner {
+    animation: none;
   }
 }

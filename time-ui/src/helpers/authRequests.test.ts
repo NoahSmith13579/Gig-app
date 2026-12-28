@@ -1,4 +1,4 @@
-import { doRequest } from './apiHelper';
+import { doRequest, RequestTimeoutError } from './apiHelper';
 import { loadAuthState, saveAuthState } from './authStorage';
 
 const makeToken = (secondsFromNow: number) =>
@@ -46,6 +46,19 @@ describe('authenticated requests', () => {
     expect(fetchMock.mock.calls[0][1].headers.get('Authorization')).toBe(
       `Bearer ${token}`
     );
+  });
+
+  it('aborts a request that exceeds its time limit', async () => {
+    fetchMock.mockImplementation(
+      (_url, { signal }) =>
+        new Promise((_resolve, reject) =>
+          signal.addEventListener('abort', () => reject(new Error('Aborted')))
+        )
+    );
+
+    await expect(
+      doRequest('/api/auth/google', { method: 'POST', timeoutMs: 10 })
+    ).rejects.toBeInstanceOf(RequestTimeoutError);
   });
 
   it('keeps projects local when there is no login', async () => {
