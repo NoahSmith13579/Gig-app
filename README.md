@@ -1,113 +1,192 @@
-# Gig App v2
+# Gig App
 
-This app is written using the MERN stack and Typescript.
+A full-stack web app for tracking the income, costs, and hours behind side projects, so you can see what each one really earns.
 
-## Purpose
+**[Try the live demo](https://noahsmith13579.github.io/Gig-app/)**. No account is needed: guest projects are saved in your browser.
 
-This purpose of this app is to give the user a simple and easy to use way to track both revenue and costs for various hobbies or "side-gigs".
+![Project page with cost and revenue tables beside an overview of profit, hours, profit per hour, and return on investment](docs/images/project-light.png)
 
-The interface supports light and dark themes. Use the toggle in the navigation
-bar to switch themes; the selection is saved in the browser.
+## Features
 
-## Page by Page Breakdown
+- **Project ledgers:** record costs, revenues, and days worked for each project.
+- **Automatic totals:** see profit, hours worked, profit per hour, and return on investment.
+- **Guest mode or Google login:** start right away with browser storage, or log in to save projects to a database.
+- **Light and dark themes:** the choice is remembered and applied before the first paint, so the page doesn't flash.
+- **Responsive layout:** works on desktop and mobile.
 
-This section will describe each page. All pages but the about page require a google login to access
+| Projects | Dark theme | Mobile |
+| :---: | :---: | :---: |
+| <img src="docs/images/projects-light.png" alt="Projects page showing a card for each project" width="380"> | <img src="docs/images/project-dark.png" alt="Project page in the dark theme" width="300"> | <img src="docs/images/mobile.png" alt="Projects page on a phone-sized screen" width="140"> |
 
-### About
+## Tech stack
 
-The About page contains basic information pertaining to the app's purpose.
-
-### Dashboard
-
-The Dashboard lists all projects made by the user in a list format with the id, name, and owner of each project enumerated.  
-Each projected listed can be clicked to take the user to the corresponding project's page.
-
-### Projects
-
-The Projects page lists all projects made by the user in a card format with the id, name, description, and owner of each project enumerated. The ability to create a project is also possible on this page.
-
-#### Create
-
-This page is where the user may create projects. To create a project, the user needs to input a project name, description, and owner.
-
-#### Project
-
----
-
-This page is the template that all projects will use.
-
-##### Costs
-
-The costs section is where a project's costs will be listed and where users will be able to input more items.  
-Each cost has an id, name, amount, and date field with the ability of removal.  
-The cost creation box requires a name, amount, and date input.
-
-##### Revenues
-
-The revenues section is where a project's revenues will be listed and where users will be able to input more items.  
-Each revenue has an id, name, amount, and date field with the ability of removal.  
-The revenue creation box requires a name, amount, and date input.
-
-##### Days Worked
-
-The days worked section is where a project's day worked will be listed and where users will be able to input more items.  
-Each day work has a notes, start time, end time, and time worked field with the ability of removal.  
-The days worked creation box requires a start and end time with an optional notes input.
-
-##### Info Section
-
-This box contains tabulated data about the project that has been input so far.  
-The data presented include:
-
-1. Total Revenue ($)
-2. Total Cost ($)
-3. Profit ($)
-4. Total Time Worked (hours)
-5. Profit Per Hour ($)
-6. Return on Investment (%)
-7. Description
-
-## Back-end
-
-Projects are private: every project request needs a login token, and users can
-only read or change their own projects.
-
-Run it from `time-api` with `npm start`, or `npm run dev` to restart on changes.
-It needs Node 20.19 or newer and these environment variables:
-
-| Variable | Purpose |
+| Area | Technologies |
 | --- | --- |
-| `MONGO_ATLAS_CONNECTION_STRING` | Database connection |
-| `SECRET_KEY` | Signs login tokens. Use a long random value |
-| `GOOGLE_OAUTH_CLIENT_ID` | Must match the client ID used by the UI |
-| `ALLOWED_ORIGINS` | Optional. Comma separated sites that may call the API. Defaults to the GitHub Pages site and `http://localhost:3000` |
-| `TRUST_PROXY_HOPS` | Optional. Number of proxies in front of the API, so login rate limits apply per visitor. Defaults to 0 |
-| `PORT` | Optional. Defaults to 4001 |
+| Front end | React 18, TypeScript, React Router, Context and `useReducer` |
+| Back end | Node.js, Express, JavaScript |
+| Database | MongoDB Atlas |
+| Authentication | Google OAuth 2.0, JSON Web Tokens |
+| Testing | Jest, Node test runner, Supertest |
+| CI and hosting | GitHub Actions, GitHub Pages (front end) |
 
-This app makes use of cors, jsonwebtoken, and express.  
-It makes use of a basic REST API to handle requests from the front-end. There is also an error handler middleware.
+## Architecture
 
-## Testing
+```mermaid
+flowchart TB
+    subgraph browser["Browser: React and TypeScript (time-ui)"]
+        pages["Pages and components"]
+        state["Contexts and project reducer"]
+        service["Project service"]
+        request["Request helper"]
+        pages <--> state
+        pages --> service
+        state --> service
+        service --> request
+    end
 
-The frontend has behavior-focused Jest tests for date and time calculations,
-validation rules, and anonymous project storage. These tests avoid depending on
-the current UI markup or styling, so they can continue to protect app behavior
-as the UI is redesigned.
+    subgraph api["REST API: Node.js and Express (time-api)"]
+        auth["Token check and rate limits"]
+        routes["Project routes and validation"]
+        data["Data access, scoped to owner"]
+        login["Login route"]
+        auth --> routes --> data
+    end
 
-Run the frontend tests from `time-ui` with:
+    storage[("Browser local storage")]
+    mongo[("MongoDB Atlas")]
+    google["Google OAuth"]
 
-```sh
-npm test -- --watchAll=false
+    request -->|"Guest"| storage
+    request -->|"Logged in"| auth
+    state -->|"Google access token"| login
+    login -->|"Verify token"| google
+    data --> mongo
 ```
 
-The deployment workflow runs the tests before building and deploying.
+Guest and logged-in users share the same UI code. The request helper decides whether a project request goes to local storage or the API, so pages don't need to know which one is in use.
 
-The backend API has isolated HTTP tests using an in-memory database stub. Run
-them from `time-api` with:
+### Logging in
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as React app
+    participant Google
+    participant API as Express API
+    User->>UI: Log in
+    UI->>Google: Request access
+    Google-->>UI: Access token
+    UI->>API: Send access token
+    API->>Google: Verify token
+    Google-->>API: User ID, email, and intended app
+    API-->>UI: Signed session token (30 minutes)
+    UI->>API: Project requests with session token
+```
+
+## Engineering highlights
+
+- **Private by default:** every project query includes the owner's ID. Another user's project returns the same 404 as a missing one, so responses don't reveal which IDs exist.
+- **Verified logins:** the API checks that each Google token was issued for this app, then signs its own token. Renewing never extends a session past 30 minutes from login.
+- **Validated input:** the API checks incoming project data and drops unexpected fields.
+- **Abuse protection:** rate limits apply per IP address for logins and per user for project requests. Only configured sites are allowed by CORS.
+- **Testable API:** the database and OAuth client are passed into the app, so HTTP tests run without a network or a real database.
+- **Tests before deployment:** GitHub Actions runs both test suites on each push to `master` and deploys the front end only if they pass.
+
+## Project structure
+
+```text
+.github/workflows/   Test, build, and deploy workflow
+docs/images/         README screenshots
+time-api/
+  src/
+    app.js           Routes, authentication, and rate limits
+    database.js      MongoDB queries
+    validation.js    Request validation
+    index.js         Configuration and startup
+  test/              HTTP tests
+time-ui/
+  src/
+    routes/          Pages
+    components/      Shared UI components
+    contexts/        Login, theme, and project state
+    reducers/        Project state updates
+    services/        Project operations
+    helpers/         Requests, calculations, dates, and validation
+```
+
+## Run it locally
+
+You need Node.js 20.19 or newer. Clone the repository first:
 
 ```sh
+git clone https://github.com/NoahSmith13579/Gig-app.git
+cd Gig-app
+```
+
+### Front end
+
+Create `time-ui/.env`:
+
+```ini
+REACT_APP_API_URL_PROD=http://localhost:4001
+REACT_APP_GOOGLE_OAUTH_CLIENT_ID=your-google-client-id
+```
+
+Then start it:
+
+```sh
+cd time-ui
+npm ci
+npm start
+```
+
+Open <http://localhost:3000/Gig-app>. Guest mode works with the placeholder client ID and without the API.
+
+### API
+
+The API is only needed for logged-in use. It requires a MongoDB database and a Google OAuth client ID that allows `http://localhost:3000` as an origin.
+
+Create `time-api/.env`:
+
+```ini
+MONGO_ATLAS_CONNECTION_STRING=your-connection-string
+SECRET_KEY=a-long-random-value
+GOOGLE_OAUTH_CLIENT_ID=the-same-google-client-id
+```
+
+Then, in a second terminal from the repository root:
+
+```sh
+cd time-api
+npm ci
+npm run dev
+```
+
+<details>
+<summary>Optional API settings</summary>
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `PORT` | Port the API listens on | `4001` |
+| `ALLOWED_ORIGINS` | Comma-separated sites that may call the API | The GitHub Pages site and `http://localhost:3000` |
+| `TRUST_PROXY_HOPS` | Number of proxies in front of the API, so login limits apply per visitor | `0` |
+
+</details>
+
+## Tests
+
+From the repository root, run the API tests:
+
+```sh
+cd time-api
 npm test
 ```
 
-The deployment workflow runs these backend tests before building and deploying
-the frontend as well.
+And the front-end tests, also from the root:
+
+```sh
+cd time-ui
+npm test -- --watchAll=false
+```
+
+The API tests cover authentication, project ownership, validation, and rate limits. The front-end tests cover project totals, date calculations, value formatting, form validation, guest storage, and authenticated requests.
