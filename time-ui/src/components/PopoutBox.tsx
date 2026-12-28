@@ -18,6 +18,9 @@ const PopoutBox: React.FC<PopoutBoxProps> = ({
     handleSetShowPopoutDelete,
   } = Handlers();
 
+  // Clicks inside the box must not reach the backdrop, which toggles the popout
+  const stopPropagation = (e: React.MouseEvent) => e.stopPropagation();
+
   const close = () => {
     handleSetShowPopout(false);
   };
@@ -32,12 +35,12 @@ const PopoutBox: React.FC<PopoutBoxProps> = ({
   return onConfirmDelete ? (
     <>
       <article className='modal' onClick={handlePopoutClickOutsideDelete}>
-        <section className='modal-content'>
+        <section className='modal-content' onClick={stopPropagation}>
           <h1>{title}</h1>
           <hr />
           <p>{body}</p>
           <div className='flex'>
-            <button className='m-1' onClick={() => closeDelete}>
+            <button className='m-1' onClick={closeDelete}>
               Close
             </button>
             <button
@@ -54,12 +57,12 @@ const PopoutBox: React.FC<PopoutBoxProps> = ({
   ) : (
     <>
       <article className='modal' onClick={handlePopoutClickOutside}>
-        <section className='modal-content'>
+        <section className='modal-content' onClick={stopPropagation}>
           <h1>{title}</h1>
           <hr />
           <p>{body}</p>
           <div className='flex'>
-            <button onClick={() => close}>Close</button>
+            <button onClick={close}>Close</button>
           </div>
         </section>
       </article>

@@ -1,4 +1,4 @@
-import { Fragment, useContext } from 'react';
+import { useContext, useState } from 'react';
 import Pagination from '../../../components/PaginationNav';
 import Trash from '../../../components/icons/Trash';
 import DayWorked from '../../../entities/DayWorked';
@@ -41,10 +41,17 @@ const DayTable: React.FC<DayTableProps> = (
   const { state } = useContext(StateContext);
 
   const { showPopout, dayWorked } = state;
+  const [openNote, setOpenNote] = useState('');
+
+  const handleOpenNote = (note: string) => {
+    setOpenNote(note);
+    handleSetShowPopout(true);
+  };
 
   return (
     <section className='ledger-section'>
       <p>Days worked</p>
+      {showPopout && <PopoutBox title={'Note'} body={openNote} />}
       <div className='card table-card'>
         <table>
           <thead>
@@ -57,38 +64,33 @@ const DayTable: React.FC<DayTableProps> = (
           </thead>
           <tbody>
             {currentData.map((dayWorked) => (
-              <Fragment key={dayWorked.id}>
-                {showPopout && (
-                  <PopoutBox title={'Note'} body={dayWorked.notes} />
-                )}
-                <tr>
-                  <td>
-                    {dayWorked.notes.length !== 0 ? (
-                      <button onClick={() => handleSetShowPopout(true)}>
-                        {dayWorked.notes.substring(0, 6)}
-                        ...
-                      </button>
-                    ) : (
-                      ''
-                    )}
-                  </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    {dateFormatter(dayWorked.startDate)}
-                  </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    {dateFormatter(
-                      addSeconds(dayWorked.startDate, dayWorked.timeWorked)
-                    )}
-                  </td>
-                  <td>{secondsToHours(dayWorked.timeWorked)}</td>
-                  <td>
-                    <Trash
-                      classNames={'button-danger'}
-                      onClick={() => handleRemoveDayWorked(dayWorked.id)}
-                    />
-                  </td>
-                </tr>
-              </Fragment>
+              <tr key={dayWorked.id}>
+                <td>
+                  {dayWorked.notes.length !== 0 ? (
+                    <button onClick={() => handleOpenNote(dayWorked.notes)}>
+                      {dayWorked.notes.substring(0, 6)}
+                      ...
+                    </button>
+                  ) : (
+                    ''
+                  )}
+                </td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  {dateFormatter(dayWorked.startDate)}
+                </td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  {dateFormatter(
+                    addSeconds(dayWorked.startDate, dayWorked.timeWorked)
+                  )}
+                </td>
+                <td>{secondsToHours(dayWorked.timeWorked)}</td>
+                <td>
+                  <Trash
+                    classNames={'button-danger'}
+                    onClick={() => handleRemoveDayWorked(dayWorked.id)}
+                  />
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>

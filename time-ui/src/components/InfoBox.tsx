@@ -51,7 +51,7 @@ const InfoBox: React.FC<InfoBoxProps> = ({
         <li>
           Total Time Worked: <span>
             {totalTimeWorked}{' '}
-          {ProfitPerHour === 1 ? 'hour' : 'hours'}
+          {totalTimeWorked === 1 ? 'hour' : 'hours'}
           </span>
 
         </li>
@@ -63,7 +63,10 @@ const InfoBox: React.FC<InfoBoxProps> = ({
           </span>
         </li>
         <li>
-          ROI: <span className={conditionalFormattingIB(ROI)}>{ROI}%</span>
+          ROI:{' '}
+          <span className={conditionalFormattingIB(ROI)}>
+            {Math.abs(ROI) === Infinity ? 'N/A' : `${ROI}%`}
+          </span>
         </li>
         {description?.length !== 0 && (
           <li>

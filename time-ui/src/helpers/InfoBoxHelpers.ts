@@ -2,12 +2,16 @@ import Cost from '../entities/Cost';
 import DayWorked from '../entities/DayWorked';
 import Revenue from '../entities/Revenue';
 
+// Also hides floating point errors, such as 0.1 + 0.2 = 0.30000000000000004
+const roundToTwo = (value: number): number =>
+  Math.round((value + Number.EPSILON) * 100) / 100;
+
 const calcTRev = (revenues: Revenue[]): number => {
   const reducer = (acc: number, curr: Revenue) => acc + curr.amount;
 
   const TotalRev = revenues.reduce(reducer, 0);
 
-  return TotalRev;
+  return roundToTwo(TotalRev);
 };
 
 const calcTCost = (costs: Cost[]): number => {
@@ -15,16 +19,16 @@ const calcTCost = (costs: Cost[]): number => {
 
   const TotalCost = costs.reduce(reducer, 0);
 
-  return TotalCost;
+  return roundToTwo(TotalCost);
 };
 
 const calcProfit = (costs: Cost[], revenues: Revenue[]): number => {
   const Profit = calcTRev(revenues) - calcTCost(costs);
 
-  return Profit;
+  return roundToTwo(Profit);
 };
 
-const calcTTimeWorked = (daysWorked: DayWorked[]): number => {
+const sumHours = (daysWorked: DayWorked[]): number => {
   const reducer = (acc: number, curr: DayWorked) => acc + curr.timeWorked;
 
   const TotalTimeWorked = daysWorked.reduce(reducer, 0) / 3600;
@@ -32,13 +36,18 @@ const calcTTimeWorked = (daysWorked: DayWorked[]): number => {
   return TotalTimeWorked;
 };
 
+const calcTTimeWorked = (daysWorked: DayWorked[]): number =>
+  roundToTwo(sumHours(daysWorked));
+
 const calcProfitPerHour = (
   costs: Cost[],
   revenues: Revenue[],
   daysWorked: DayWorked[]
 ): number => {
-  let ProfitPerHour = calcProfit(costs, revenues) / calcTTimeWorked(daysWorked);
-  ProfitPerHour = Math.round((ProfitPerHour + Number.EPSILON) * 100) / 100;
+  // Uses the exact hours, since rounding them first would skew the rate
+  let ProfitPerHour = roundToTwo(
+    calcProfit(costs, revenues) / sumHours(daysWorked)
+  );
   if (isNaN(ProfitPerHour)) {
     ProfitPerHour = 0;
   }
@@ -49,7 +58,7 @@ const calcReturnOnInvestment = (costs: Cost[], revenues: Revenue[]): number => {
   const Profit = calcProfit(costs, revenues);
   const Cost = calcTCost(costs);
 
-  let ROI = (Profit / Cost) * 100;
+  let ROI = roundToTwo((Profit / Cost) * 100);
   if (isNaN(ROI)) {
     ROI = 0;
   }
