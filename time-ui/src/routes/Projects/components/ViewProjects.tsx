@@ -7,7 +7,7 @@ import { getProjects } from '../../../services/projectService';
 const ViewProject: React.FC = () => {
   const navigate = useNavigate();
 
-  const [, loading, projects] = useService(getProjects);
+  const [loading, error, projects] = useService(getProjects);
 
   return (
     <article className='projects-page'>
@@ -28,7 +28,9 @@ const ViewProject: React.FC = () => {
       </div>
       {loading ? (
         <span>Loading...</span>
-      ) : projects === null ? (
+      ) : error || projects === null ? (
+        <div className='empty-state'>Projects could not be loaded.</div>
+      ) : projects.length === 0 ? (
         <div className='empty-state'>No projects to show yet.</div>
       ) : (
         <ListProjectCards projects={projects} />

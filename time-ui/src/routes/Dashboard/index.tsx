@@ -4,9 +4,8 @@ import ProjectsList from '../../components/projects/ProjectsList';
 import { getProjects } from '../../services/projectService';
 
 const Dashboard: React.FC = () => {
-  const [projErr, projLoad, projData] = useService(getProjects);
+  const [loading, error, projects] = useService(getProjects);
 
-  const isNotReady = projLoad || !!projErr || projData === null;
   return (
     <article className='dashboard-page'>
       <div className='page-heading'>
@@ -17,12 +16,14 @@ const Dashboard: React.FC = () => {
           </p>
         </div>
       </div>
-      {isNotReady ? (
+      {loading ? (
         <span>Loading...</span>
+      ) : error || projects === null ? (
+        <div className='empty-state'>Projects could not be loaded.</div>
       ) : (
         <section className='dashboard-projects'>
           <h2 className='section-heading'>Your projects</h2>
-          <ProjectsList projects={projData} />
+          <ProjectsList projects={projects} />
         </section>
       )}
     </article>

@@ -2,6 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- Applies the theme before the first paint, so dark mode doesn't flash -->
+    <script>
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem('gig-app-theme');
+        } catch (err) {}
+        if (theme !== 'dark' && theme !== 'light') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <style>
+      /* Matches --color-background, for the moment before index.css loads */
+      :root[data-theme='dark'] {
+        background: #111b21;
+        color-scheme: dark;
+      }
+    </style>
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#2a2d34" />
